@@ -12,6 +12,15 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * Maps Minecraft version strings to protocol numbers.
+ *
+ * <p>The {@code version_protocols.yml} table is shipped by the platform jars
+ * (Painting-Impl for Paper, Painting-Velocity for the proxy), not by this API
+ * jar. A consumer that puts Painting-API on its classpath alone starts with an
+ * empty table; populate it with {@link #override(String, int)} /
+ * {@link #overrideAll(Map)}, or read it from the running platform plugin.</p>
+ */
 public final class VersionResolver {
 
     private final Map<String, Integer> versionToProtocol = new LinkedHashMap<>();
