@@ -26,6 +26,7 @@ public final class HashPolicy {
     private final int maxRedirects;
     private final int connectTimeoutMs;
     private final int readTimeoutMs;
+    private final int totalTimeoutMs;
 
     private HashPolicy(Builder b) {
         this.allowedRoots = Collections.unmodifiableList(new ArrayList<>(b.allowedRoots));
@@ -34,6 +35,7 @@ public final class HashPolicy {
         this.maxRedirects = b.maxRedirects;
         this.connectTimeoutMs = b.connectTimeoutMs;
         this.readTimeoutMs = b.readTimeoutMs;
+        this.totalTimeoutMs = b.totalTimeoutMs;
     }
 
     public static @NotNull Builder builder() {
@@ -62,6 +64,13 @@ public final class HashPolicy {
 
     public int readTimeoutMs() { return readTimeoutMs; }
 
+    /**
+     * How long one URL may take end to end, redirects included. The read timeout
+     * only covers a single read, so a server trickling a few bytes at a time
+     * never trips it. Zero or less means no limit.
+     */
+    public int totalTimeoutMs() { return totalTimeoutMs; }
+
     public static final class Builder {
         private final List<Path> allowedRoots = new ArrayList<>();
         private long maxBytes = DEFAULT_MAX_BYTES;
@@ -69,6 +78,7 @@ public final class HashPolicy {
         private int maxRedirects = 5;
         private int connectTimeoutMs = 15_000;
         private int readTimeoutMs = 30_000;
+        private int totalTimeoutMs = 300_000;
 
         public @NotNull Builder allowRoot(@NotNull Path root) {
             allowedRoots.add(root);
@@ -93,6 +103,11 @@ public final class HashPolicy {
         public @NotNull Builder timeouts(int connectTimeoutMs, int readTimeoutMs) {
             this.connectTimeoutMs = connectTimeoutMs;
             this.readTimeoutMs = readTimeoutMs;
+            return this;
+        }
+
+        public @NotNull Builder totalTimeout(int totalTimeoutMs) {
+            this.totalTimeoutMs = totalTimeoutMs;
             return this;
         }
 

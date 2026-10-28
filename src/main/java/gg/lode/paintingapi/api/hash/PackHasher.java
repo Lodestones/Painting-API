@@ -105,6 +105,9 @@ public final class PackHasher {
                                        String ifModifiedSince,
                                        String ifNoneMatch) throws IOException {
         String current = rawUrl.trim();
+        long deadline = policy.totalTimeoutMs() > 0
+                ? System.nanoTime() + policy.totalTimeoutMs() * 1_000_000L
+                : Long.MAX_VALUE;
         for (int hop = 0; ; hop++) {
             URI uri = validateUrl(current, policy);
             HttpURLConnection conn = (HttpURLConnection) uri.toURL().openConnection();
@@ -138,7 +141,7 @@ public final class PackHasher {
                 String lastModified = conn.getHeaderField("Last-Modified");
                 String etag = conn.getHeaderField("ETag");
                 try (InputStream in = conn.getInputStream()) {
-                    CountingDigest counted = hexDigestCounting(in, policy.maxBytes());
+                    CountingDigest counted = hexDigestCounting(in, policy.maxBytes(), deadline);
                     return new UrlHashResult(counted.hex, lastModified, etag, counted.bytes);
                 }
             } finally {
@@ -251,10 +254,10 @@ public final class PackHasher {
     // ------------------------------------------------------------------ digest
 
     private static String hexDigest(InputStream in, long maxBytes) throws IOException {
-        return hexDigestCounting(in, maxBytes).hex;
+        return hexDigestCounting(in, maxBytes, Long.MAX_VALUE).hex;
     }
 
-    private static CountingDigest hexDigestCounting(InputStream in, long maxBytes) throws IOException {
+    private static CountingDigest hexDigestCounting(InputStream in, long maxBytes, long deadline) throws IOException {
         MessageDigest digest;
         try {
             digest = MessageDigest.getInstance("SHA-1");
@@ -270,6 +273,9 @@ public final class PackHasher {
                 // Checked as it streams, not from Content-Length: a lying or
                 // absent header must not let an unbounded body through.
                 if (total > maxBytes) throw new IOException("source exceeds the " + maxBytes + " byte limit");
+                if (deadline != Long.MAX_VALUE && System.nanoTime() - deadline > 0) {
+                    throw new IOException("download too slow, gave up after " + total + " bytes");
+                }
             }
         }
         return new CountingDigest(bytesToHex(digest.digest()), total);

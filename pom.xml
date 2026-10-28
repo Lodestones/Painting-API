@@ -6,7 +6,7 @@
 
     <groupId>gg.lode</groupId>
     <artifactId>Painting-API</artifactId>
-    <version>1.0.3</version>
+    <version>1.0.4</version>
     <packaging>jar</packaging>
 
     <name>Painting-API</name>
