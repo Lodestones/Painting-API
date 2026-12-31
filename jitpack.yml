@@ -1,16 +1,7 @@
 # JitPack's `jdk:` shorthand resolves to an sdkman candidate that can no
-# longer be downloaded:
-#
-#   Downloading: java 21.0.2-open
-#   Download has failed, aborting!
-#
-# The build then silently continues on the image's default Java 8, so it
-# fails with an error that points nowhere near the real cause — Gradle with
-# "JAVA_HOME is set to an invalid directory", Maven with an invalid source
-# release. Nothing in the project is at fault.
-#
-# So install a Java 21 explicitly, trying candidates until one resolves.
-# Java 21 also compiles the 17-targeted modules, so this is safe everywhere.
+# longer be downloaded, and the build then silently continues on the image's
+# default Java. So install a Java 21 explicitly, trying candidates until one
+# resolves (same as Bookshelf-API).
 before_install:
   - |
     for candidate in 21.0.7-tem 21.0.5-tem 21.0.2-tem 21-open 21.0.2-open; do
@@ -23,3 +14,37 @@ before_install:
       fi
       echo "candidate $candidate unavailable, trying next"
     done
+  # Central answers JitPack's shared builders with 429 Too Many Requests, so
+  # fetch through Google's mirror of it instead.
+  - |
+    mkdir -p "$HOME/.m2"
+    cat > "$HOME/.m2/settings.xml" <<'XML'
+    <settings>
+      <mirrors>
+        <mirror>
+          <id>google-central</id>
+          <mirrorOf>central</mirrorOf>
+          <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+        </mirror>
+      </mirrors>
+    </settings>
+    XML
+
+# JitPack's builders carry different Maven versions, and some are older than
+# the 3.6.3 maven-shade-plugin 3.6.0 needs (v1.1.72 failed on one). Install a
+# known Maven too, and run it by path so the image's own mvn is never picked.
+# Named outright as well: without it JitPack guesses, and falls back to a
+# ./mvnw this repo does not have. Retried once in case a fetch still fails.
+install:
+  - |
+    sdk install maven 3.9.9 < /dev/null || true
+    MVN="$HOME/.sdkman/candidates/maven/3.9.9/bin/mvn"
+    [ -x "$MVN" ] || MVN=mvn
+    for jdk in 21.0.7-tem 21.0.5-tem 21.0.2-tem 21-open 21.0.2-open; do
+      if [ -d "$HOME/.sdkman/candidates/java/$jdk" ]; then
+        export JAVA_HOME="$HOME/.sdkman/candidates/java/$jdk"
+        break
+      fi
+    done
+    "$MVN" -v
+    "$MVN" -B -ntp clean install -DskipTests || (sleep 30 && "$MVN" -B -ntp clean install -DskipTests)
