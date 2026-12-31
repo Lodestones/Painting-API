@@ -1,10 +1,11 @@
-# JitPack's `jdk:` shorthand resolves to an sdkman candidate that can no
+# JitPack's `jdk:` shorthand can resolve to an sdkman candidate that can no
 # longer be downloaded, and the build then silently continues on the image's
-# default Java. So install a Java 21 explicitly, trying candidates until one
-# resolves (same as Bookshelf-API).
+# default Java. So install a Java explicitly, trying candidates until one
+# resolves. It has to be 25: paper-api 26.1.2 ships Java 25 classes, which 21
+# can't read. The jar still targets 21.
 before_install:
   - |
-    for candidate in 21.0.7-tem 21.0.5-tem 21.0.2-tem 21-open 21.0.2-open; do
+    for candidate in 25.0.3-tem 25.0.2-tem 25.0.1-tem 25-tem 25-open 25.0.2-open; do
       if sdk install java "$candidate" < /dev/null; then
         sdk use java "$candidate"
         export JAVA_HOME="$HOME/.sdkman/candidates/java/$candidate"
@@ -40,7 +41,7 @@ install:
     sdk install maven 3.9.9 < /dev/null || true
     MVN="$HOME/.sdkman/candidates/maven/3.9.9/bin/mvn"
     [ -x "$MVN" ] || MVN=mvn
-    for jdk in 21.0.7-tem 21.0.5-tem 21.0.2-tem 21-open 21.0.2-open; do
+    for jdk in 25.0.3-tem 25.0.2-tem 25.0.1-tem 25-tem 25-open 25.0.2-open; do
       if [ -d "$HOME/.sdkman/candidates/java/$jdk" ]; then
         export JAVA_HOME="$HOME/.sdkman/candidates/java/$jdk"
         break
